@@ -1,0 +1,139 @@
+[WARN] src/landmark_stats.py non trovato — uso valori di fallback (esegui `python -m src.analiz_land` per generarli dai dati).
+[WARN] src/landmark_stats.py not found — using fallback REFINE_LANDMARK_MASK (run `python -m src.analiz_land` to generate it from the data).
+Device: cuda | dir: esperimenti_crop/probabilistic | TTA: True
+Backbone: HRNet-W48 | Detected channels: [64, 128, 256, 512, 1024]
+Stage 1 loaded (hrnet_w48, channels=[64, 128, 256, 512, 1024], epoch=149, val_loss=0.161481, heatmap_mode=probabilistic, grid=centri, validation set 068a762ae3)
+Stage 2 loaded (ImageRefinementNet on the original radiograph, window 25.6 mm / 128 px, max offset 11.0 mm, epoch=28, val_loss=0.7865, validation set 068a762ae3)
+[AarizDataset] split=['train', 'valid', 'test'] | total samples=1000 (png+jpg)
+[ISBIDataset] campioni totali=400 | mappatura=standard
+[Datasets] Aariz=1000 | ISBI=400 | Tracciati=0 | TOT=1400
+[UnifeDataset] 200 cases | 0 skipped
+[crea_insieme] unife: 200 images (external test set)
+Fixed Stage 2 mask: ['R', 'Co', 'Go', 'Po']
+  images processed: 2[ WARN:0@6.628] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@6.634] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 4  images processed: 6[ WARN:0@7.426] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@7.426] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 8  images processed: 10  images processed: 12  images processed: 14  images processed: 16  images processed: 18  images processed: 20  images processed: 22  images processed: 24  images processed: 26  images processed: 28  images processed: 30  images processed: 32[ WARN:0@12.393] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@12.393] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+[ WARN:0@12.438] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@12.438] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 34  images processed: 36[ WARN:0@13.218] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@13.218] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 38  images processed: 40[ WARN:0@13.995] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@13.995] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 42  images processed: 44  images processed: 46  images processed: 48[ WARN:0@15.528] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@15.528] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 50[ WARN:0@15.952] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@15.952] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 52  images processed: 54  images processed: 56  images processed: 58  images processed: 60  images processed: 62  images processed: 64  images processed: 66  images processed: 68  images processed: 70[ WARN:0@19.741] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@19.741] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 72  images processed: 74  images processed: 76  images processed: 78[ WARN:0@21.272] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@21.272] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 80  images processed: 82  images processed: 84[ WARN:0@22.462] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@22.462] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 86[ WARN:0@22.853] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "DateTime" contains null byte in value; value incorrectly truncated during reading due to implementation limitations
+[ WARN:0@22.853] global grfmt_tiff.cpp:123 TIFF_Warning TIFFFetchNormalTag: ASCII value for tag "Artist" does not end in null byte. Forcing it to be null
+  images processed: 88  images processed: 90  images processed: 92  images processed: 94  images processed: 96  images processed: 98  images processed: 100  images processed: 102  images processed: 104  images processed: 106  images processed: 108  images processed: 110  images processed: 112  images processed: 114  images processed: 116  images processed: 118  images processed: 120  images processed: 122  images processed: 124  images processed: 126  images processed: 128  images processed: 130  images processed: 132  images processed: 134  images processed: 136  images processed: 138  images processed: 140  images processed: 142  images processed: 144  images processed: 146  images processed: 148  images processed: 150  images processed: 152  images processed: 154  images processed: 156  images processed: 158  images processed: 160  images processed: 162  images processed: 164  images processed: 166  images processed: 168  images processed: 170  images processed: 172  images processed: 174  images processed: 176  images processed: 178  images processed: 180  images processed: 182  images processed: 184  images processed: 186  images processed: 188  images processed: 190  images processed: 192  images processed: 194  images processed: 196  images processed: 198  images processed: 200
+
+================================================================
+A. MRE (mm) and accuracy — 4400 points, 200 images
+================================================================
+                                          MRE     <2mm  <2.5mm    <3mm    <4mm
+  Stage 1 only                          1.965    64.8%   73.9%   80.1%   88.7%
+  Stage 2 on the current fixed mask     1.998    64.0%   72.8%   79.0%   88.0%
+  Stage 2 on all landmarks              1.963    65.4%   72.9%   79.2%   88.1%
+  Ideal (Stage 2 only where it helps)   1.647    72.5%   79.8%   84.7%   91.7%
+  fixed mask = ['R', 'Co', 'Go', 'Po'] | 'Ideal' = upper bound for ANY selection rule
+  Stage 2 improves 48.3% of the points, worsens 51.7%, leaves 0.0% unchanged
+
+================================================================
+B. Stage 2 effect per quintile of sigma_tta
+================================================================
+  quintile       sigma mm  err S1  err S2   delta improves err>maxcorr
+         1   0.04-0.19     1.396   1.502  +0.105    42.2%        0.0%
+         2   0.19-0.25     1.562   1.599  +0.037    48.9%        0.0%
+         3   0.25-0.33     1.833   1.945  +0.112    45.3%        0.0%
+         4   0.33-0.46     2.157   2.273  +0.117    46.6%        0.0%
+         5   0.46-10.22    2.875   2.493  -0.382    58.4%        0.1%
+
+C. Apply Stage 2 only where sigma_tta > threshold
+  threshold % corrected    MRE     <2mm  <2.5mm    <3mm    <4mm
+     (none)        0.0%  1.965    64.8%   73.9%   80.1%   88.7%
+       0.04      100.0%  1.963    65.5%   72.9%   79.2%   88.1%
+       0.29       50.0%  1.920    66.4%   74.2%   80.4%   88.9%
+       0.33       40.0%  1.912    66.5%   74.7%   80.7%   89.0%
+       0.38       30.0%  1.906    67.0%   74.8%   80.9%   89.2%
+       0.46       20.0%  1.888    67.4%   75.4%   81.5%   89.5%
+       0.73       10.0%  1.876    67.4%   75.8%   81.9%   89.9%
+       2.61        5.0%  1.870    67.3%   76.2%   82.1%   90.0%
+       6.14        1.0%  1.928    65.4%   74.6%   80.8%   89.5%
+  threshold chosen on even images: 0.93 mm -> on odd images MRE 1.953 (Stage 1) vs 1.889 (selective Stage 2), 7.1% corrected
+             odd images    MRE     <2mm  <2.5mm    <3mm    <4mm
+           Stage 1 only  1.953    65.4%   75.1%   80.6%   88.6%
+      selective Stage 2  1.889    67.2%   76.5%   81.9%   89.5%
+
+================================================================
+B. Stage 2 effect per quintile of sigma_heatmap
+================================================================
+  quintile       sigma mm  err S1  err S2   delta improves err>maxcorr
+         1   0.92-2.25     1.486   1.527  +0.042    47.3%        0.0%
+         2   2.25-3.01     1.888   2.000  +0.112    45.2%        0.0%
+         3   3.01-3.91     1.969   2.120  +0.152    43.0%        0.0%
+         4   3.91-5.53     1.978   2.071  +0.093    47.3%        0.0%
+         5   5.53-43.86    2.504   2.094  -0.410    58.6%        0.1%
+
+C. Apply Stage 2 only where sigma_heatmap > threshold
+  threshold % corrected    MRE     <2mm  <2.5mm    <3mm    <4mm
+     (none)        0.0%  1.965    64.8%   73.9%   80.1%   88.7%
+       0.92      100.0%  1.963    65.4%   72.9%   79.2%   88.1%
+       3.40       50.0%  1.918    66.4%   73.9%   80.1%   88.6%
+       3.91       40.0%  1.901    66.7%   74.4%   80.6%   89.1%
+       4.54       30.0%  1.893    66.9%   74.7%   80.8%   89.4%
+       5.53       20.0%  1.883    67.0%   75.2%   81.4%   89.7%
+       7.98       10.0%  1.886    66.7%   75.4%   81.5%   89.8%
+      10.86        5.0%  1.910    66.2%   75.1%   81.1%   89.6%
+      16.10        1.0%  1.946    65.2%   74.3%   80.4%   89.0%
+  threshold chosen on even images: 6.56 mm -> on odd images MRE 1.953 (Stage 1) vs 1.895 (selective Stage 2), 13.6% corrected
+             odd images    MRE     <2mm  <2.5mm    <3mm    <4mm
+           Stage 1 only  1.953    65.4%   75.1%   80.6%   88.6%
+      selective Stage 2  1.895    67.3%   75.8%   81.5%   89.4%
+
+================================================================
+D. Per landmark (Stage 2 applied to every point)
+================================================================
+         err S1  err S2   delta improves in mask
+  A       1.557   1.347  -0.209    52.0%        
+  ANS     2.204   2.116  -0.088    54.5%        
+  B       1.368   1.436  +0.068    39.5%        
+  Me      2.633   2.877  +0.244    24.5%        
+  N       1.092   0.873  -0.219    63.5%        
+  Or      2.451   2.288  -0.163    54.5%        
+  Pog     1.410   1.420  +0.009    53.5%        
+  PNS     3.990   4.485  +0.495    22.5%        
+  Pn      1.205   0.792  -0.412    73.5%        
+  S       0.898   1.043  +0.145    31.5%        
+  Ar      1.578   1.366  -0.212    63.0%        
+  Co      2.688   3.091  +0.403    33.0%     yes
+  Go      2.617   2.815  +0.198    43.5%     yes
+  Po      2.452   2.571  +0.119    38.5%     yes
+  LIT     0.916   0.784  -0.132    55.0%        
+  UIT     0.984   0.852  -0.133    52.5%        
+  UIA     2.335   2.253  -0.082    60.5%        
+  LIA     2.101   1.981  -0.120    49.5%        
+  Ls      0.943   0.739  -0.204    61.0%        
+  Li      1.163   1.349  +0.186    42.5%        
+  Pog`    5.268   5.335  +0.067    40.5%        
+  Sn      1.371   1.364  -0.008    53.0%        
+
+================================================================
+E. Size of the Stage 2 corrections
+================================================================
+  max correction allowed (MAX_OFFSET): ~15.56 mm on this data
+  proposed correction: median 0.708 mm | 90th pct 1.884 mm | max 8.168 mm
+  rejected by the guard: 0.0%
+  Stage 1 error: median 1.44 mm | errors > max correction: 0.0%
+  Spearman(correction size, Stage 1 error): +0.303   (near 0 = Stage 2 does not 'see' where Stage 1 is wrong)
+
+Per-point data saved to esperimenti_crop/probabilistic/analisi_stage2_unife.csv
+Compare the ways of combining Stage 1 and Stage 2 with:  python strategie_stage2.py esperimenti_crop/probabilistic/analisi_stage2_unife.csv

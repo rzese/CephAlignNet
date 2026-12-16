@@ -1,0 +1,119 @@
+[WARN] src/landmark_stats.py non trovato — uso valori di fallback (esegui `python -m src.analiz_land` per generarli dai dati).
+[WARN] src/landmark_stats.py not found — using fallback REFINE_LANDMARK_MASK (run `python -m src.analiz_land` to generate it from the data).
+Device: cuda | dir: esperimenti_crop/probabilistic | TTA: True
+Backbone: HRNet-W48 | Detected channels: [64, 128, 256, 512, 1024]
+Stage 1 loaded (hrnet_w48, channels=[64, 128, 256, 512, 1024], epoch=149, val_loss=0.161481, heatmap_mode=probabilistic, grid=centri, validation set 068a762ae3)
+Stage 2 loaded (ImageRefinementNet on the original radiograph, window 25.6 mm / 128 px, max offset 11.0 mm, epoch=28, val_loss=0.7865, validation set 068a762ae3)
+[AarizDataset] split=['train', 'valid', 'test'] | total samples=1000 (png+jpg)
+[ISBIDataset] campioni totali=400 | mappatura=standard
+[Datasets] Aariz=1000 | ISBI=400 | Tracciati=0 | TOT=1400
+[crea_split] ufficiale split: training 820, validation 180 images, fingerprint 068a762ae3
+[crea_insieme] test_aariz: 150 images
+Fixed Stage 2 mask: ['R', 'Co', 'Go', 'Po']
+  images processed: 2  images processed: 4  images processed: 6  images processed: 8  images processed: 10  images processed: 12  images processed: 14  images processed: 16  images processed: 18  images processed: 20  images processed: 22  images processed: 24  images processed: 26  images processed: 28  images processed: 30  images processed: 32  images processed: 34  images processed: 36  images processed: 38  images processed: 40  images processed: 42  images processed: 44  images processed: 46  images processed: 48  images processed: 50  images processed: 52  images processed: 54  images processed: 56  images processed: 58  images processed: 60  images processed: 62  images processed: 64  images processed: 66  images processed: 68  images processed: 70  images processed: 72  images processed: 74  images processed: 76  images processed: 78  images processed: 80  images processed: 82  images processed: 84  images processed: 86  images processed: 88  images processed: 90  images processed: 92  images processed: 94  images processed: 96  images processed: 98  images processed: 100  images processed: 102  images processed: 104  images processed: 106  images processed: 108  images processed: 110  images processed: 112  images processed: 114  images processed: 116  images processed: 118  images processed: 120  images processed: 122  images processed: 124  images processed: 126  images processed: 128  images processed: 130  images processed: 132  images processed: 134  images processed: 136  images processed: 138  images processed: 140  images processed: 142  images processed: 144  images processed: 146  images processed: 148  images processed: 150
+
+================================================================
+A. MRE (mm) and accuracy — 3900 points, 150 images
+================================================================
+                                          MRE     <2mm  <2.5mm    <3mm    <4mm
+  Stage 1 only                          1.108    86.5%   90.9%   93.8%   96.6%
+  Stage 2 on the current fixed mask     1.159    85.1%   89.6%   92.7%   96.1%
+  Stage 2 on all landmarks              1.147    85.7%   89.9%   93.1%   96.3%
+  Ideal (Stage 2 only where it helps)   0.879    90.5%   93.7%   95.6%   97.7%
+  fixed mask = ['R', 'Co', 'Go', 'Po'] | 'Ideal' = upper bound for ANY selection rule
+  Stage 2 improves 47.4% of the points, worsens 52.6%, leaves 0.0% unchanged
+
+================================================================
+B. Stage 2 effect per quintile of sigma_tta
+================================================================
+  quintile       sigma mm  err S1  err S2   delta improves err>maxcorr
+         1   0.02-0.13     0.417   0.479  +0.062    40.9%        0.0%
+         2   0.13-0.20     0.702   0.745  +0.043    46.4%        0.1%
+         3   0.20-0.28     1.012   1.051  +0.039    47.8%        0.1%
+         4   0.28-0.41     1.317   1.317  +0.000    52.4%        0.0%
+         5   0.41-7.33     2.094   2.142  +0.048    49.4%        0.0%
+
+C. Apply Stage 2 only where sigma_tta > threshold
+  threshold % corrected    MRE     <2mm  <2.5mm    <3mm    <4mm
+     (none)        0.0%  1.108    86.5%   90.9%   93.8%   96.6%
+       0.02      100.0%  1.147    85.7%   89.9%   93.1%   96.3%
+       0.23       50.0%  1.122    85.9%   90.1%   93.2%   96.3%
+       0.28       40.0%  1.118    86.1%   90.0%   93.2%   96.4%
+       0.33       30.0%  1.120    86.2%   90.2%   93.1%   96.3%
+       0.41       20.0%  1.118    86.5%   90.6%   93.4%   96.5%
+       0.54       10.0%  1.107    86.5%   90.9%   93.7%   96.6%
+       0.70        5.0%  1.099    86.5%   91.1%   94.0%   96.8%
+       1.18        1.0%  1.105    86.5%   91.0%   93.9%   96.7%
+  threshold chosen on even images: 0.66 mm -> on odd images MRE 1.114 (Stage 1) vs 1.106 (selective Stage 2), 5.7% corrected
+             odd images    MRE     <2mm  <2.5mm    <3mm    <4mm
+           Stage 1 only  1.114    86.6%   90.9%   93.7%   96.7%
+      selective Stage 2  1.106    86.6%   90.9%   94.1%   96.6%
+
+================================================================
+B. Stage 2 effect per quintile of sigma_heatmap
+================================================================
+  quintile       sigma mm  err S1  err S2   delta improves err>maxcorr
+         1   0.33-1.39     0.424   0.487  +0.062    40.4%        0.0%
+         2   1.39-2.11     0.795   0.856  +0.061    46.4%        0.0%
+         3   2.11-2.90     1.090   1.131  +0.041    49.1%        0.0%
+         4   2.90-4.20     1.356   1.405  +0.049    49.7%        0.0%
+         5   4.20-32.20    1.876   1.855  -0.021    51.3%        0.3%
+
+C. Apply Stage 2 only where sigma_heatmap > threshold
+  threshold % corrected    MRE     <2mm  <2.5mm    <3mm    <4mm
+     (none)        0.0%  1.108    86.5%   90.9%   93.8%   96.6%
+       0.33      100.0%  1.147    85.7%   89.9%   93.1%   96.3%
+       2.48       50.0%  1.117    86.1%   90.5%   93.3%   96.5%
+       2.90       40.0%  1.114    86.1%   90.6%   93.5%   96.5%
+       3.45       30.0%  1.113    86.4%   90.8%   93.6%   96.6%
+       4.20       20.0%  1.104    86.5%   90.9%   93.8%   96.7%
+       5.60       10.0%  1.102    86.6%   91.0%   94.0%   96.7%
+       6.93        5.0%  1.107    86.4%   90.9%   94.0%   96.7%
+      11.37        1.0%  1.102    86.6%   90.9%   93.9%   96.7%
+  threshold chosen on even images: 6.11 mm -> on odd images MRE 1.114 (Stage 1) vs 1.106 (selective Stage 2), 7.9% corrected
+             odd images    MRE     <2mm  <2.5mm    <3mm    <4mm
+           Stage 1 only  1.114    86.6%   90.9%   93.7%   96.7%
+      selective Stage 2  1.106    86.7%   90.9%   94.0%   96.7%
+
+================================================================
+D. Per landmark (Stage 2 applied to every point)
+================================================================
+         err S1  err S2   delta improves in mask
+  A       0.916   0.913  -0.002    47.3%        
+  ANS     1.318   1.189  -0.130    56.7%        
+  B       0.811   0.912  +0.102    44.7%        
+  Me      0.509   0.540  +0.031    42.0%        
+  N       0.856   0.806  -0.050    54.0%        
+  Or      1.270   1.169  -0.101    53.3%        
+  Pog     0.645   0.645  -0.000    46.7%        
+  PNS     1.475   1.497  +0.022    49.3%        
+  Pn      0.864   0.760  -0.104    60.7%        
+  R       2.027   2.761  +0.734    30.0%     yes
+  S       0.611   0.719  +0.108    34.7%        
+  Ar      1.580   1.571  -0.009    44.7%        
+  Co      1.971   2.144  +0.172    39.3%     yes
+  Gn      0.490   0.573  +0.083    45.3%        
+  Go      1.569   1.725  +0.156    43.3%     yes
+  Po      1.591   1.842  +0.251    40.7%     yes
+  LPM     1.423   1.364  -0.060    50.0%        
+  LIT     0.643   0.739  +0.096    37.3%        
+  LMT     1.089   1.175  +0.086    42.0%        
+  UIT     0.541   0.509  -0.033    43.3%        
+  UIA     1.181   1.281  +0.100    43.3%        
+  LIA     1.374   1.460  +0.085    45.3%        
+  Ls      0.946   0.748  -0.199    66.7%        
+  Li      1.190   1.118  -0.072    52.7%        
+  Pog`    1.345   1.086  -0.259    62.0%        
+  Sn      0.585   0.574  -0.011    56.7%        
+
+================================================================
+E. Size of the Stage 2 corrections
+================================================================
+  max correction allowed (MAX_OFFSET): ~15.56 mm on this data
+  proposed correction: median 0.537 mm | 90th pct 1.564 mm | max 8.321 mm
+  rejected by the guard: 0.0%
+  Stage 1 error: median 0.74 mm | errors > max correction: 0.1%
+  Spearman(correction size, Stage 1 error): +0.456   (near 0 = Stage 2 does not 'see' where Stage 1 is wrong)
+
+Per-point data saved to esperimenti_crop/probabilistic/analisi_stage2_test_aariz.csv
+Compare the ways of combining Stage 1 and Stage 2 with:  python strategie_stage2.py esperimenti_crop/probabilistic/analisi_stage2_test_aariz.csv
