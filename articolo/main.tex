@@ -343,7 +343,151 @@ Fusione & \multicolumn{2}{l}{$c = 0.32$, $p = 2$ (fissati su esperimenti precede
 
 % ═════════════════════════════════════════════════════════════════════════════
 \section{Risultati}
-\dafare{Da scrivere.}
+\label{sec:risultati}
+
+\subsection{Accuratezza sui test set interni}
+
+La Tabella~\ref{tab:test} riporta l'accuratezza sui tre test set ufficiali, con lo Stage~1 da
+solo e con la pipeline completa (fusione con lo Stage~2). Su Aariz il modello raggiunge un MRE
+di 1.05~mm e un SDR@2mm dell'87.8\%; su ISBI Test-1 1.11~mm e 85.5\%. La fusione con lo
+Stage~2 migliora tutti e tre i test set, di 0.06--0.14~mm in MRE e di 1.3--4.8 punti
+percentuali in SDR@2mm.
+
+\begin{table}[ht]
+\centering
+\caption{Accuratezza sui test set ufficiali: Stage~1 (con TTA) e pipeline completa.}
+\label{tab:test}
+\small
+\begin{tabular}{l l c c c c c}
+\toprule
+Test set & Configurazione & MRE (mm) & SDR 2~mm & SDR 2.5~mm & SDR 3~mm & SDR 4~mm \\
+\midrule
+Aariz (150 img.) & Stage 1 & 1.11 & 86.5 & 90.8 & 93.8 & 96.6 \\
+ & Pipeline completa & \textbf{1.05} & \textbf{87.8} & \textbf{92.0} & \textbf{94.4} & \textbf{96.7} \\
+\midrule
+ISBI Test-1 (150 img.) & Stage 1 & 1.25 & 80.7 & 89.0 & 93.7 & 97.6 \\
+ & Pipeline completa & \textbf{1.11} & \textbf{85.5} & \textbf{92.1} & \textbf{95.3} & \textbf{98.4} \\
+\midrule
+ISBI Test-2 (100 img.) & Stage 1 & 1.44 & 73.5 & 81.2 & 86.6 & 94.5 \\
+ & Pipeline completa & \textbf{1.33} & \textbf{75.7} & \textbf{83.1} & \textbf{88.1} & \textbf{95.9} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Su Aariz i punti più difficili sono R (2.02~mm), Co (1.95~mm), Po (1.60~mm), Ar (1.51~mm) e
+Go (1.47~mm), mentre S, Me, Gn, Pog, UIT, LIT e Sn restano sotto 0.65~mm. Su ISBI Test-2 il
+peggioramento rispetto a Test-1 si concentra sui tessuti molli: Ls (3.16~mm), Pog' (3.95~mm)
+e Li (2.33~mm), con SDR@2mm del 2--39\%, mentre i punti scheletrici (1.05~mm) e dentali
+(0.56~mm) sono in linea con Test-1. \dafare{Verificare se l'errore sui tessuti molli di Test-2
+dipende da una diversa convenzione di annotazione in quel sottoinsieme.}
+
+\subsection{Contributo dello Stage 2}
+
+Sul validation set (Tabella~\ref{tab:stage2}) applicare lo Stage~2 a tutti i punti non
+migliora lo Stage~1 (MRE 1.09 contro 1.07~mm): lo Stage~2 migliora circa metà dei punti
+(49.6\%) e ne peggiora l'altra metà. La fusione pesata con le due incertezze porta invece l'MRE
+a 1.01~mm e l'SDR@2mm dall'86.8 all'88.3\%. Il limite superiore, ottenuto scegliendo per ogni
+punto il migliore dei due stadi, è 0.83~mm: una regola di selezione più efficace avrebbe quindi
+ancora margine. La soglia sull'incertezza dello Stage~1 (applicare lo Stage~2 solo ai punti
+incerti) non dà vantaggi.
+
+\begin{table}[ht]
+\centering
+\caption{Modi di combinare i due stadi sul validation set (180 radiografie, 4470 punti).}
+\label{tab:stage2}
+\small
+\begin{tabular}{l c c c c c}
+\toprule
+Configurazione & MRE (mm) & SDR 2~mm & SDR 2.5~mm & SDR 3~mm & SDR 4~mm \\
+\midrule
+Stage 1 (con TTA) & 1.07 & 86.8 & 92.2 & 94.8 & 97.4 \\
+Stage 2 su tutti i punti & 1.09 & 86.8 & 91.4 & 93.6 & 96.8 \\
+Fusione (pipeline completa) & \textbf{1.01} & \textbf{88.3} & \textbf{92.8} & \textbf{95.0} & \textbf{97.5} \\
+\midrule
+Limite superiore (miglior stadio per punto) & 0.83 & 91.5 & 95.0 & 96.5 & 98.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Qualità dell'incertezza}
+
+Sul validation set l'incertezza della TTA ($\stdtta$) è correlata con l'errore (Spearman
+$\rho = 0.51$; $0.44$ per l'incertezza finale $\sfin$), positivamente per tutti i 26 landmark
+($\rho$ da 0.29 a 0.62). L'errore medio cresce in modo regolare nei quintili di incertezza: da
+0.44~mm nel quintile più basso a 1.88~mm in quello più alto.
+
+Escludere i punti più incerti, che nell'uso clinico verrebbero ricontrollati a mano, riduce
+l'errore sui punti rimasti (Tabella~\ref{tab:esclusione}): escludendo il 10\% dei punti l'MRE
+dello Stage~1 scende da 1.07 a 0.92~mm e l'SDR@2mm sale dall'86.8 al 90.6\%; escludendo il
+35\% si arriva a 0.74~mm e 95.3\%. \dafare{Ripetere sui test set e per le tre incertezze
+($\stdtta$, $\sdue$, $\sfin$), come descritto in Sezione~\ref{sec:valutazione}.}
+
+\begin{table}[ht]
+\centering
+\caption{Errore dello Stage~1 sui punti rimasti dopo aver escluso la quota di punti con
+$\stdtta$ più alta.}
+\label{tab:esclusione}
+\small
+\begin{tabular}{l c c c c c}
+\toprule
+& \multicolumn{5}{c}{Punti esclusi} \\
+\cmidrule(lr){2-6}
+& 0\% & 5\% & 10\% & 20\% & 35\% \\
+\midrule
+Validation: MRE (mm) & 1.07 & 0.98 & 0.92 & 0.83 & 0.74 \\
+Validation: SDR@2mm (\%) & 86.8 & 89.1 & 90.6 & 93.1 & 95.3 \\
+UNIFE: MRE (mm) & 1.96 & 1.87 & 1.83 & 1.74 & 1.63 \\
+UNIFE: SDR@2mm (\%) & 64.9 & 67.5 & 68.5 & 70.8 & 73.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La Tabella~\ref{tab:copertura} riporta la copertura dei raggi calibrati sul validation set,
+cioè la percentuale di punti il cui punto vero cade nel raggio. Su Aariz la copertura è al
+livello voluto (90.9\%, raggio medio 2.26~mm); su ISBI scende all'87.0\% (Test-1) e al 79.2\%
+(Test-2), e su UNIFE al 76.4\%. L'incertezza quindi non cresce abbastanza quando le radiografie
+si allontanano da quelle di training.
+
+\begin{table}[ht]
+\centering
+\caption{Copertura dei raggi calibrati per l'incertezza finale $\sfin$ (obiettivo 90\%).}
+\label{tab:copertura}
+\small
+\begin{tabular}{l c c}
+\toprule
+Insieme & Copertura (\%) & Raggio medio (mm) \\
+\midrule
+Validation (metà non usata per la calibrazione) & 91.0 & 2.29 \\
+Aariz test & 90.9 & 2.26 \\
+ISBI Test-1 & 87.0 & 2.53 \\
+ISBI Test-2 & 79.2 & 2.52 \\
+UNIFE (esterno) & 76.4 & 3.23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Test esterno (UNIFE)}
+
+Sui 22 landmark confrontabili di UNIFE la pipeline completa raggiunge un MRE di 1.85~mm e un
+SDR@2mm del 67.6\% (Stage~1: 1.96~mm e 64.9\%). L'errore è molto diverso tra i landmark. S, N,
+Pn, Ls, LIT e UIT restano sotto 0.95~mm, con SDR@2mm del 94--99\%, valori vicini a quelli dei
+test interni. Pog' (5.21~mm), PNS (4.09~mm), Co (2.81~mm), Me (2.71~mm) e Go (2.52~mm) hanno
+invece errori da due a dieci volte più alti che su Aariz.
+
+Per i punti peggiori l'errore è soprattutto sistematico: lo scostamento medio dello Stage~1 è
+di 5.1~mm per Pog' (4.8~mm in verticale) e di 3.6~mm per PNS (in orizzontale), cioè quasi tutto
+il loro errore medio (5.27 e 3.99~mm). Lo stesso vale, in misura minore, per Me (2.4~mm di
+scostamento su 2.63~mm di errore) e Co (1.9 su 2.69~mm). Errori di questo tipo indicano che
+ortodontisti diversi collocano questi punti in modo diverso, più che un errore casuale del
+modello.
+
+Su UNIFE l'incertezza resta informativa ma meno che sui dati interni: la correlazione tra
+$\stdtta$ ed errore dello Stage~1 scende a $\rho = 0.34$, ed escludendo il 10\% dei punti più
+incerti l'MRE scende solo da 1.96 a 1.83~mm (Tabella~\ref{tab:esclusione}). Questo è coerente
+con la natura sistematica degli errori: se il modello è sicuro di un punto che l'annotatore
+colloca altrove, nessuna incertezza basata sul modello può segnalarlo.
+\dafare{Risultati in funzione della larghezza del campo visivo (Sezione~\ref{sec:valutazione}).}
+
 
 \section{Discussione}
 \dafare{Da scrivere.}

@@ -81,9 +81,10 @@ def raccogli(stage1, stage2, loader, device, config):
     #   d2tx, d2ty  Stage 2 proposed shift with test-time augmentation, mm
     #   s2_hm       spread of the Stage 2 crop distribution, mm
     #   s2_tta      spread of the Stage 2 TTA answers, mm
+    #   larg_mm, alt_mm  width / height of the radiograph in mm (field of view)
     extra = ("e1x", "e1y", "d2x", "d2y", "d2tx", "d2ty", "s2_hm", "s2_tta")
     r = {k: [] for k in ("img", "lm", "err1", "err2", "sigma_tta", "sigma_heatmap",
-                         "corr_mm", "guardia_ok") + extra}
+                         "corr_mm", "guardia_ok") + extra + ("larg_mm", "alt_mm")}
     n_img = 0
     for immagini, punti, mask, _, ps, dims, originali in loader:
         immagini, punti, mask = immagini.to(device), punti.to(device), mask.to(device)
@@ -124,6 +125,9 @@ def raccogli(stage1, stage2, loader, device, config):
                 r["corr_mm"].append(corr_mm[b, i].item()); r["guardia_ok"].append(bool(ok[b, i].item()))
                 for k in extra:
                     r[k].append(col[k][b, i].item())
+                # physical size of the radiograph (field of view), mm
+                r["larg_mm"].append((dims[b, 0] * ps[b].view(-1)[0]).item())
+                r["alt_mm"].append((dims[b, 1] * ps[b].view(-1)[0]).item())
         n_img += B
         print(f"\r  images processed: {n_img}", end="", flush=True)
     print()
