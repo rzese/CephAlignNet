@@ -4,3 +4,10 @@ modello_migliore.pth
 modello_heatmap.pth
 modello_refine.pth
 export_model.py
+
+# system/build junk
+__pycache__/
+*.pyc
+.DS_Store
+*.out
+slurm-*.out

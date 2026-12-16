@@ -259,24 +259,44 @@ def main():
     """CLI entry point: evaluates Stage 1 alone and Stage 1+Stage 2 on the
     Aariz+ISBI validation split, printing MRE/SDR reports and the
     improvement from adding Stage 2."""
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--modello", default=None, help="checkpoint combinato modello_inferenza*.pth (alternativa a --stage1/--stage2)")
+    ap.add_argument("--stage1", default=CONFIG["stage1_path"])
+    ap.add_argument("--stage2", default=CONFIG["stage2_path"])
+    ap.add_argument("--aariz-path", default=CONFIG["aariz_path"])
+    ap.add_argument("--isbi-path", default=CONFIG["isbi_path"])
+    args = ap.parse_args()
+
+    CONFIG["stage1_path"] = args.stage1
+    CONFIG["stage2_path"] = args.stage2
+    CONFIG["aariz_path"]  = args.aariz_path
+    CONFIG["isbi_path"]   = args.isbi_path
+
     print(f"\n{'='*55}\nEVALUATION\n{'='*55}")
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    from src.modello_inferenza import scegli_device
+    device = scegli_device()
     print(f"Device: {device}")
     print(f"TTA: {CONFIG['tta_angoli']} + flip + photometric")
 
-    stage1 = carica_stage1(CONFIG, device)
-
-    stage2 = None
-    if os.path.exists(CONFIG["stage2_path"]):
-        ckpt2 = torch.load(CONFIG["stage2_path"], map_location=device, weights_only=False)
-        in_channels = ckpt2.get("in_channels", 240)
-        stage2 = RefinementNet(num_landmarks=CONFIG["num_landmarks"], in_channels=in_channels).to(device)
-        stage2.load_state_dict(ckpt2["model_state_dict"])
-        arch = ckpt2.get("arch", "CNN")
-        print(f"Stage 2 loaded ({arch}, in_ch={in_channels}, "
-              f"epoch={ckpt2.get('epoca','?')}, val_loss={ckpt2.get('val_loss',0):.6f})")
+    if args.modello:
+        print(f"Modello combinato: {args.modello}")
+        from src.modello_inferenza import carica_modello_inferenza
+        stage1, stage2 = carica_modello_inferenza(args.modello, device)
     else:
-        print("Stage 2 not found — evaluating Stage 1 only")
+        stage1 = carica_stage1(CONFIG, device)
+
+        stage2 = None
+        if os.path.exists(CONFIG["stage2_path"]):
+            ckpt2 = torch.load(CONFIG["stage2_path"], map_location=device, weights_only=False)
+            in_channels = ckpt2.get("in_channels", 240)
+            stage2 = RefinementNet(num_landmarks=CONFIG["num_landmarks"], in_channels=in_channels).to(device)
+            stage2.load_state_dict(ckpt2["model_state_dict"])
+            arch = ckpt2.get("arch", "CNN")
+            print(f"Stage 2 loaded ({arch}, in_ch={in_channels}, "
+                  f"epoch={ckpt2.get('epoca','?')}, val_loss={ckpt2.get('val_loss',0):.6f})")
+        else:
+            print("Stage 2 not found — evaluating Stage 1 only")
 
     dataset = Datasets(aariz_path=CONFIG["aariz_path"], isbi_path=CONFIG["isbi_path"])
     n_val   = int(len(dataset) * CONFIG["val_split"])
