@@ -1,0 +1,357 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[skip=6pt]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+% Note di lavoro: da completare o verificare prima dell'invio
+\newcommand{\dafare}[1]{\textcolor{red}{[#1]}}
+\newcommand{\stdtta}{\sigma_{\mathrm{tta}}}
+\newcommand{\sdue}{\sigma_{\mathrm{S2}}}
+\newcommand{\sfin}{\sigma_{\mathrm{fin}}}
+
+\title{CephAlignNet: localizzazione automatica dei landmark cefalometrici\\
+in due stadi con stima dell'incertezza\\[4pt]
+\large\dafare{titolo provvisorio}}
+\author{\dafare{autori e affiliazioni}}
+\date{\dafare{data}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\dafare{Da scrivere alla fine.}
+\end{abstract}
+
+\section{Introduzione}
+\dafare{Da scrivere: contesto clinico della cefalometria, stato dell'arte (metodi a heatmap,
+approcci a cascata, stima dell'incertezza), limiti della generalizzazione tra apparecchi diversi,
+contributi del lavoro.}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Materiali e metodi}
+
+\subsection{Dataset}
+\label{sec:dataset}
+
+Il modello è addestrato su due dataset pubblici di teleradiografie laterali del cranio, Aariz
+e ISBI~2015, ed è valutato anche su un dataset clinico esterno (UNIFE), mai usato in training
+né per la scelta dei parametri.
+
+\paragraph{Aariz.} Il dataset Aariz~\cite{khalid2023aariz} contiene 1000 teleradiografie
+acquisite con apparecchi diversi, con risoluzioni e dimensioni del pixel variabili (la dimensione
+del pixel di ogni immagine è fornita con il dataset). Ogni immagine è annotata con 29 landmark.
+\dafare{Verificare: annotazione di Aariz (senior / media di senior e junior quando disponibili, come
+nel codice).} Il dataset è diviso dagli autori in training (700 immagini), validation (150) e
+test (150).
+
+\paragraph{ISBI 2015.} Il dataset della challenge ISBI~2015~\cite{wang2016benchmark} contiene
+400 teleradiografie di $1935\times2400$ pixel con pixel di 0.1~mm, annotate con 19 landmark da
+due ortodontisti (junior e senior). Come riferimento si usa la media delle due annotazioni. Il
+dataset è diviso in TrainingData (150 immagini), Test1 (150) e Test2 (100).
+
+\paragraph{UNIFE (test esterno).} Il dataset UNIFE contiene 200 teleradiografie cliniche
+dell'Università di Ferrara, tracciate con ImageJ su 35 punti \dafare{da confermare: numero di
+annotatori, apparecchi, criteri di selezione dei casi, approvazione etica}. Le coordinate sono
+salvate in millimetri; la scala di ogni radiografia è ricavata dalla calibrazione di ImageJ
+(righello del cefalostato). Una parte delle radiografie ha un campo visivo più stretto di quello
+dei dataset di training (cranio tagliato, viso più grande nell'immagine).
+
+\paragraph{Insieme dei landmark.} Il modello predice 26 landmark: i 29 di Aariz tranne il
+nasion molle (N\textasciigrave) e le cuspidi del secondo premolare e del primo molare superiori
+(UPM, UMT). I 19 landmark di ISBI sono associati ai corrispondenti punti di Aariz secondo la
+definizione ufficiale della challenge; i landmark non annotati in un dataset sono esclusi dalla
+loss tramite una maschera. Su UNIFE si valutano i 22 punti con la stessa definizione
+(Tabella~\dafare{rif. tabella dei landmark}), con la corrispondenza dei nomi confermata da
+ortodontisti (per esempio U1Inc/U1Ap e L1Inc/L1Ap di UNIFE corrispondono a UIT/UIA e LIT/LIA di
+Aariz). Non sono confrontati: R, perché UNIFE annota R3 (il punto più profondo dell'incisura
+sigmoidea) mentre R di Aariz corrisponde al punto più profondo del bordo posteriore del ramo
+(R2); Gn, assente in UNIFE; LPM e LMT, perché UNIFE annota i punti mesiale e distale dei primi
+molari (U6M, U6D, L6M, L6D), che sono punti anatomici diversi dalle cuspidi di Aariz.
+
+\paragraph{Divisione dei dati.} Si usa la divisione ufficiale dei due dataset pubblici
+(Tabella~\ref{tab:split}). Poiché ISBI non ha un validation set, una radiografia ogni cinque del
+TrainingData (identificativi multipli di 5) è spostata in validation. Il validation set (180
+radiografie) è usato per l'early stopping e per la calibrazione dell'incertezza; i tre test set
+(400 radiografie) e UNIFE sono usati solo per i risultati finali. I file sono ordinati per nome,
+quindi la divisione è identica su qualsiasi macchina; ogni modello salva un'impronta (hash) dei
+nomi del validation set, che viene verificata a ogni valutazione.
+
+\begin{table}[ht]
+\centering
+\caption{Divisione dei dati. Tra parentesi il numero di landmark annotati per immagine.}
+\label{tab:split}
+\begin{tabular}{l c c c}
+\toprule
+Insieme & Aariz (29) & ISBI 2015 (19) & Totale \\
+\midrule
+Training   & 700 (train) & 120 (TrainingData, id $\not\equiv 0 \bmod 5$) & 820 \\
+Validation & 150 (valid) & 30 (TrainingData, id $\equiv 0 \bmod 5$)      & 180 \\
+Test       & 150 (test)  & 150 (Test1) + 100 (Test2)                      & 400 \\
+\midrule
+Test esterno & \multicolumn{2}{c}{UNIFE: 200 radiografie, 22 landmark confrontabili} & 200 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Panoramica del metodo}
+
+Il metodo è composto da due reti in cascata (Figura~\ref{fig:pipeline}). Lo Stage~1 localizza
+tutti i landmark sull'immagine intera ridimensionata e, per ciascuno, stima un'incertezza tramite
+test-time augmentation. Lo Stage~2 rifinisce ogni punto guardando un ritaglio della radiografia
+originale a risoluzione fissa in millimetri, centrato sulla predizione dello Stage~1, e stima a
+sua volta la propria incertezza. Le due stime sono combinate con una media pesata in base alle
+due incertezze, che fornisce anche un'incertezza finale per ogni punto.
+
+\begin{figure}[ht]
+\centering
+\fbox{\parbox{0.9\linewidth}{\centering\vspace{2cm}\dafare{Figura: schema della pipeline}\vspace{2cm}}}
+\caption{Schema della pipeline: Stage~1 sull'immagine intera con TTA, Stage~2 sui ritagli della
+radiografia originale, fusione pesata dall'incertezza.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Stage 1: localizzazione sull'immagine intera}
+\label{sec:stage1}
+
+\paragraph{Architettura.} Lo Stage~1 è una HRNet-W48~\cite{wang2021hrnet} pre-addestrata su
+ImageNet~\cite{deng2009imagenet}, con un canale di ingresso (scala di grigi). Le immagini sono
+ridimensionate a $512\times512$ pixel e le coordinate sono normalizzate in $[0,1]$ rispetto a
+larghezza e altezza originali. Le feature multi-scala della rete sono fuse e una testa
+convoluzionale produce, per ciascun landmark $k$, tre mappe, riportate a $256\times256$: una mappa di
+logit $z_k$ e due mappe di offset $(o^x_k, o^y_k)$ verso la posizione del landmark.
+
+\paragraph{Heatmap probabilistica.} La mappa $z_k$ è interpretata come la distribuzione della
+posizione del landmark: $p_k(u) = \operatorname{softmax}_u(z_k)$, sulle celle $u$ della griglia.
+La posizione predetta è il valore atteso $\hat{\mathbf{x}}_k = \sum_u p_k(u)\,\mathbf{c}_u$,
+dove $\mathbf{c}_u$ è il centro della cella. La rete è addestrata a massimizzare la
+verosimiglianza della posizione vera $\mathbf{x}_k$ sotto $p_k$:
+\begin{equation}
+\mathcal{L}_{\mathrm{NLL}} = -\frac{1}{\log(HW)}\,
+\frac{\sum_{k} m_k\, w_k \log \tilde{p}_k(\mathbf{x}_k)}{\sum_k m_k\, w_k},
+\end{equation}
+dove $\tilde{p}_k(\mathbf{x}_k)$ è l'interpolazione bilineare della log-probabilità sulle
+quattro celle vicine a $\mathbf{x}_k$, $m_k \in \{0,1\}$ indica se il landmark è annotato,
+$w_k$ è un peso per landmark e il fattore $1/\log(HW)$ normalizza la loss (una distribuzione
+uniforme dà circa 1). Con questa loss la rete concentra la distribuzione dove la localizzazione
+è facile e la allarga dove è ambigua, senza fissare a priori la larghezza della heatmap.
+\dafare{Specificare $w_k$: valori di default, nessuna statistica da training precedenti.}
+
+\paragraph{Loss.} Alla NLL si aggiungono una loss L1 sulle mappe di offset, limitata alle celle
+entro un raggio $R = 40$ celle dal punto vero (offset normalizzati per $R$), una Wing
+loss~\cite{feng2018wing} sulle coordinate $\hat{\mathbf{x}}_k$ ($w=10$, $\epsilon=2$) e una loss
+di coerenza geometrica $\mathcal{L}_{\mathrm{geo}}$. La loss totale è
+\begin{equation}
+\mathcal{L}_{1} = 0.7\left[\tfrac{2}{3}\,\mathcal{L}_{\mathrm{NLL}} +
+\tfrac{1}{3}\,\mathcal{L}_{\mathrm{off}}\right]
++ 0.25\,\mathcal{L}_{\mathrm{Wing}} + 0.05\,\mathcal{L}_{\mathrm{geo}}.
+\end{equation}
+$\mathcal{L}_{\mathrm{geo}}$ penalizza otto relazioni anatomiche tra landmark: la distanza al
+quadrato di Gn dal punto medio tra Me e Pog e, con il quadrato della violazione, sette relazioni
+d'ordine: Me sotto B;
+B sotto A; ANS davanti a PNS; Co sopra Go; S dietro N; l'apice dell'incisivo superiore (UIA) sopra
+la sua punta (UIT); l'apice dell'incisivo inferiore (LIA) sotto la sua punta (LIT). Il verso del
+volto (avanti/dietro) è ricavato da ogni immagine (segno di $x_N - x_S$), così i vincoli valgono
+anche sulle immagini ribaltate.
+
+\paragraph{Data augmentation.} In training si applicano, nell'ordine:
+\begin{enumerate}
+\item \textbf{ritaglio del campo visivo} (con probabilità 0.5), sull'immagine originale prima
+del ridimensionamento, per simulare radiografie con un'inquadratura più stretta. Siano
+$x_{\min}, x_{\max}, y_{\min}, y_{\max}$ gli estremi dei landmark annotati e $m$ un margine di
+5~mm convertito in pixel. Il nuovo riquadro è
+\begin{equation}
+x_1 \sim \mathcal{U}\!\left(0,\, \max(0, x_{\min}-m)\right),\qquad
+x_2 \sim \mathcal{U}\!\left(\min(W, x_{\max}+m),\, W\right),
+\end{equation}
+e analogamente per $y_1, y_2$. Ogni lato viene quindi tagliato di una quantità casuale tra zero
+e il massimo che non elimina nessun landmark; i quattro lati sono indipendenti, quindi cambia
+anche il rapporto d'aspetto. Su un campione di immagini di training la larghezza mediana del
+campo visivo passa da 194 a 158~mm;
+\item ribaltamento orizzontale ($p=0.5$), rotazione uniforme in $[-20^\circ, 20^\circ]$,
+traslazione fino all'8\% ($p=0.6$), scala in $[0.85, 1.15]$ con ritaglio o padding ($p=0.6$);
+un landmark che esce dall'immagine viene mascherato;
+\item luminosità e contrasto moltiplicati per un fattore in $[0.65, 1.35]$, correzione gamma in
+$[0.7, 1.4]$ ($p=0.5$), rumore gaussiano con deviazione standard in $[0.01, 0.04]$, sfocatura
+$3\times3$ ($p=0.3$);
+\item con probabilità 0.4, uno zoom $2.2\times$ centrato sulla media dei landmark storicamente
+più difficili (Or, S, Po, LPM, UIT, UIA, LIA).
+\end{enumerate}
+
+\paragraph{Addestramento.} AdamW~\cite{loshchilov2019adamw} con learning rate $3\cdot10^{-5}$,
+weight decay $10^{-4}$, batch di 16 immagini, clipping della norma del gradiente a 3. Il
+learning rate è dimezzato dopo 20 epoche senza miglioramento della loss di validation (minimo
+$5\cdot10^{-7}$); l'addestramento si ferma dopo 60 epoche senza miglioramento (massimo 600) e
+si tiene il checkpoint con la loss di validation più bassa.
+
+\subsection{Incertezza dello Stage 1: test-time augmentation}
+\label{sec:tta}
+
+A inferenza ogni immagine è analizzata in 8 versioni: l'originale, quattro rotazioni
+($\pm2.5^\circ$, $\pm5^\circ$), il ribaltamento orizzontale e due variazioni casuali di
+luminosità e contrasto ($\times[0.88, 1.12]$). Ogni predizione è riportata nel sistema di
+riferimento originale (rotazione inversa, ribaltamento inverso) e la posizione finale dello
+Stage~1 è la media delle otto. L'incertezza dello Stage~1 è la dispersione radiale delle otto
+predizioni, in millimetri:
+\begin{equation}
+\stdtta = \sqrt{\operatorname{tr}\,\boldsymbol{\Sigma}_{\mathrm{tta}}},\qquad
+\boldsymbol{\Sigma}_{\mathrm{tta}} = \frac{1}{8}\sum_{j=1}^{8}
+(\hat{\mathbf{x}}^{(j)} - \bar{\mathbf{x}})(\hat{\mathbf{x}}^{(j)} - \bar{\mathbf{x}})^\top,
+\end{equation}
+con le coordinate convertite in millimetri usando larghezza, altezza e dimensione del pixel
+dell'immagine originale.
+
+\subsection{Stage 2: rifinitura sulla radiografia originale}
+\label{sec:stage2}
+
+\paragraph{Ritaglio.} Per ogni landmark si ritaglia dalla radiografia a piena risoluzione un
+quadrato di $25.6\times25.6$~mm centrato sulla predizione dello Stage~1, ricampionato a
+$128\times128$ pixel (0.2~mm per pixel, indipendente dalla risoluzione dell'apparecchio) con
+ROI-align. Ogni ritaglio è standardizzato (media nulla, varianza unitaria). Lavorando in
+millimetri, lo Stage~2 non dipende dall'inquadratura della radiografia.
+
+\paragraph{Architettura.} Lo Stage~2 (ImageRefinementNet) è una rete completamente
+convoluzionale: tre convoluzioni $3\times3$ e due riduzioni di risoluzione (stride 2), seguite
+da blocchi residui, gli ultimi tre con dilatazione 2, 4 e 8 per allargare il campo recettivo
+senza perdere risoluzione. Una convoluzione $1\times1$ produce una mappa di logit
+$32\times32$ per ogni landmark; si usa il canale del landmark richiesto. Come nello Stage~1, la
+mappa diventa una distribuzione (softmax) e la correzione $\boldsymbol{\delta}$ è il suo valore
+atteso rispetto al centro del ritaglio, in millimetri. L'incertezza dello Stage~2 è la
+dispersione radiale di questa distribuzione:
+$\sdue = \sqrt{\operatorname{Var}_x + \operatorname{Var}_y}$, in millimetri.
+
+\paragraph{Addestramento con errori sintetici.} Lo Stage~2 è addestrato senza lo Stage~1. Per
+ogni landmark annotato il centro del ritaglio è il punto vero spostato di una distanza estratta
+uniformemente in $[0.5, 11]$~mm, in una direzione uniforme; la rete deve predire lo spostamento
+inverso. In questo modo lo Stage~2 non può imparare a ``copiare'' le predizioni dello Stage~1 e
+non si fa nessuna ipotesi sulla distribuzione dei suoi errori reali. I ritagli di training sono
+ruotati di un angolo uniforme in $[-10^\circ, 10^\circ]$ (con il bersaglio ruotato di
+conseguenza) e perturbati in contrasto ($\times[0.7, 1.3]$), luminosità ($\pm0.3$), rumore
+gaussiano (deviazione standard fino a 0.15) e sfocatura ($p=0.3$). La loss è
+\begin{equation}
+\mathcal{L}_{2} = \operatorname{Huber}_{\delta=1\,\mathrm{mm}}\!\left(\hat{\boldsymbol{\delta}},
+\boldsymbol{\delta}\right) + \mathcal{L}_{\mathrm{NLL}},
+\end{equation}
+dove la NLL è calcolata sulla posizione vera all'interno del ritaglio, come nello Stage~1. Il
+validation usa gli stessi errori sintetici con un seme fisso. AdamW con learning rate $10^{-3}$,
+weight decay $10^{-4}$, batch di 16 immagini (tutti i loro landmark annotati), learning rate
+dimezzato dopo 8 epoche senza miglioramento, early stopping dopo 30 (massimo 200).
+
+\paragraph{Guardia.} A inferenza una correzione viene scartata se una delle sue componenti
+supera $1.2$ volte la correzione massima di training (11~mm).
+
+\subsection{Fusione dei due stadi e incertezza finale}
+\label{sec:fusione}
+
+Il punto finale è una media pesata delle due stime:
+\begin{equation}
+\hat{\mathbf{x}} = \hat{\mathbf{x}}_{\mathrm{S1}} + w\,\hat{\boldsymbol{\delta}},\qquad
+w = \frac{\stdtta^{\,p}}{\stdtta^{\,p} + (c\,\sdue)^{p}},
+\label{eq:fusione}
+\end{equation}
+con $c = 0.32$ e $p = 2$. Il peso tende a 1 (si segue lo Stage~2) quando lo Stage~1 è incerto
+e lo Stage~2 sicuro, e a 0 nel caso opposto. Il fattore $c$ porta le due incertezze sulla
+stessa scala: $\stdtta$ misura la dispersione di predizioni quasi identiche, mentre $\sdue$ è
+la larghezza di una distribuzione, quindi è sistematicamente più grande. I parametri $c$ e $p$
+sono stati scelti su esperimenti precedenti, con una ricerca a griglia sull'accuratezza media
+(convalida incrociata a due blocchi sulle immagini pari e dispari), e sono usati senza
+ritararli sul modello finale \dafare{riportare nei risultati: ritarati sul modello finale danno
+la stessa accuratezza media}.
+
+Con $p = 2$, l'equazione~\eqref{eq:fusione} è la combinazione a varianza inversa di due stime
+con deviazioni standard $\stdtta$ e $\sigma_2 = c\,\sdue$. Coerentemente, l'incertezza finale
+del punto è
+\begin{equation}
+\sfin = \frac{\stdtta\,\sigma_2}{\sqrt{\stdtta^{2} + \sigma_2^{2}}},\qquad \sigma_2 = c\,\sdue.
+\end{equation}
+
+\subsection{Calibrazione dell'incertezza}
+\label{sec:calibrazione}
+
+Per l'uso clinico l'incertezza viene trasformata in un raggio che contiene il punto vero con
+una probabilità fissata (90\%). Per ogni landmark si calcola sul validation set il quantile
+conforme~\cite{angelopoulos2021conformal} del rapporto tra errore e incertezza, $q_k$; il raggio
+è $r = q_k\,\sigma$. La calibrazione è usata solo a inferenza, per mostrare il raggio al clinico:
+non interviene né nell'addestramento né nel calcolo dei risultati.
+
+\subsection{Valutazione}
+\label{sec:valutazione}
+
+\paragraph{Metriche.} Per ogni landmark si calcola l'errore radiale in millimetri tra punto
+predetto e punto annotato, riportando le coordinate normalizzate alla dimensione originale
+dell'immagine (le immagini non sono quadrate) e moltiplicando per la dimensione del pixel. Si
+riportano l'errore radiale medio (MRE) con la sua deviazione standard sui punti e il tasso di
+successo (SDR), cioè la percentuale di punti entro 2, 2.5, 3 e 4~mm; l'accuratezza media è la
+media dei quattro SDR. Per gli SDR si riporta anche la deviazione standard tra le radiografie.
+
+\paragraph{Configurazioni confrontate.} Si confrontano lo Stage~1 da solo (con TTA), lo
+Stage~2 applicato a tutti i punti e la pipeline completa (fusione). Tutti i parametri sono
+fissati prima di guardare i test set.
+
+\paragraph{Esclusione dei punti incerti.} Per valutare l'utilità dell'incertezza, si esclude la
+stessa quota di punti (5, 10, 20 e 35\%) con l'incertezza più alta, usando per ogni
+configurazione la propria incertezza ($\stdtta$, $\sdue$, $\sfin$), e si misurano MRE e SDR sui
+punti rimasti; i punti esclusi sono quelli che verrebbero ricontrollati a mano. Si riporta anche
+la correlazione di Spearman tra incertezza ed errore.
+
+\paragraph{Test esterno.} Su UNIFE si valutano i 22 landmark confrontabili. Oltre all'errore
+radiale si riporta lo scostamento medio (media del vettore errore, $x$ verso il volto, $y$ verso
+il basso), per distinguere gli errori sistematici, dovuti a definizioni diverse dei punti, da
+quelli casuali. I risultati sono riportati anche in funzione della larghezza fisica del campo
+visivo della radiografia.
+
+\subsection{Implementazione}
+
+Il codice è scritto in PyTorch \dafare{versione}; la HRNet pre-addestrata è quella di
+timm (\texttt{hrnet\_w48.ms\_in1k}). L'addestramento è stato eseguito su una GPU NVIDIA A100
+da 64~GB del supercalcolatore Leonardo (CINECA) \dafare{tempi di addestramento e di inferenza
+per immagine}. I principali iperparametri sono riassunti in Tabella~\ref{tab:iperparametri}.
+\dafare{Disponibilità del codice.}
+
+\begin{table}[ht]
+\centering
+\caption{Iperparametri principali.}
+\label{tab:iperparametri}
+\small
+\begin{tabular}{l l l}
+\toprule
+& Stage 1 & Stage 2 \\
+\midrule
+Ingresso & immagine intera, $512\times512$ & ritaglio $25.6$~mm, $128\times128$ (0.2~mm/px) \\
+Uscita & 26 mappe $256\times256$ (+ offset) & mappa $32\times32$ del landmark richiesto \\
+Loss & NLL + L1 offset + Wing + geometrica & Huber + NLL \\
+Ottimizzatore & AdamW, lr $3\cdot10^{-5}$, wd $10^{-4}$ & AdamW, lr $10^{-3}$, wd $10^{-4}$ \\
+Batch & 16 immagini & 16 immagini (tutti i landmark) \\
+Epoche (max / pazienza) & 600 / 60 & 200 / 30 \\
+Augmentation & ritaglio campo visivo, geometrica, fotometrica, zoom & rotazione, fotometrica \\
+Incertezza & $\stdtta$ (TTA, 8 versioni) & $\sdue$ (dispersione della mappa) \\
+\midrule
+Fusione & \multicolumn{2}{l}{$c = 0.32$, $p = 2$ (fissati su esperimenti precedenti)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ═════════════════════════════════════════════════════════════════════════════
+\section{Risultati}
+\dafare{Da scrivere.}
+
+\section{Discussione}
+\dafare{Da scrivere.}
+
+\section{Conclusioni}
+\dafare{Da scrivere.}
+
+\bibliographystyle{unsrtnat}
+\bibliography{riferimenti}
+
+\end{document}
